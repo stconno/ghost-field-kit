@@ -2,7 +2,7 @@ import base64,hashlib
 NAME='Ghost_Interface_User_Manual.pdf'
 def dashboard(z,dest):
     pdf=z.read(NAME)
-    if hashlib.sha256(pdf).hexdigest()!='8512659a98dfea1db53cfb2c38037c115575b2d9007a664ec1020c16b47d2af7':
+    if hashlib.sha256(pdf).hexdigest()!='e77b583b2abd0b894a5f0ad67339352338c33569984e4490ac6365026d312ba6':
         raise ValueError('Manual checksum failed')
     html=z.read('matrix.html').decode()
     if html.count('GHOST_MANUAL_DATA')!=1: raise ValueError('Missing manual slot')
