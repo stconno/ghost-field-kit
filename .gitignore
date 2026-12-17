@@ -28,3 +28,5 @@ private/
 *.bundle
 .DS_Store
 build-preview*/
+
+!downloads/Ghost-Link.pyz

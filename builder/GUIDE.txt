@@ -1,0 +1,72 @@
+GHOST FRIENDS & FAMILY   /   0.2   /   BUILDER TEST
+Use Python 3.9+ on Linux with a private, writable Linux filesystem.
+Run as your normal user. No sudo. Nothing here flashes disks, starts Pi
+services, changes the running network or writes to Master Ghost.
+
+1   On Master Ghost, as ghost, from the folder holding this file
+    python3 Ghost-Link.pyz capture "$HOME/Ghost-Private"
+Creates Ghost-Private.zip. Keep it private. Review the code locally for
+embedded credentials, names, locations, personal prompts and identifiers
+before uploading any files. This is a source sample and package inventory,
+not a backup. No memory databases, models, offline data, unit contents,
+Wi-Fi profiles or symlink targets are copied. Check inventory.json for
+the SSD mount, assets and skipped links. Unavailable package lists need
+separate investigation. Re-run with a new output name after changes.
+
+2   On a Linux test machine
+    python3 Ghost-Link.pyz preview Ghost-Test
+    python3 Ghost-Link.pyz serve Ghost-Test
+Open http://127.0.0.1:5099/matrix on that machine. Ctrl+C stops it.
+The embedded design predates live Pi patches. All readings and controls
+are illustrative. No tablet, AI, hardware or network emulation.
+    python3 Ghost-Link.pyz verify Ghost-Test
+Checks file contents only. Checksums do not authenticate the publisher.
+
+3   For release engineers only
+    python3 Ghost-Link.pyz stage REVIEWED_SOURCE NEW_FOLDER
+Install into an empty staging tree only. Never merge into a live system.
+Supply a separately audited, trusted family overlay in REVIEWED_SOURCE/rootfs
+with application, standalone Python runtime, llama-server, GGUF, PMTiles,
+ZIM and four reviewed systemd services at the expected Pi paths. Use
+regular files only. Include Ghost.apk beside rootfs if available. The
+private capture is never valid input. After manual review place the single
+word approved in FAMILY-REVIEWED beside rootfs. From REVIEWED_SOURCE run
+    python3 -c 'import pathlib,hashlib,json,subprocess; p=pathlib.Path("."); print(json.dumps({str(f):subprocess.check_output(["sha256sum",str(f)],text=True).split()[0] for f in p.rglob("*") if f.is_file() and str(f)!="SHA256.json"}))' > SHA256.json
+Allow room for the entire overlay. Stage creates a new device identity,
+private pairing note, hotspot profile and empty memory directory. Each
+output is for one device. Keep credentials private. No automatic redaction.
+Before imaging, provision OS packages, ownership, per-device OS credentials
+and SSH keys, regional Wi-Fi settings, storage mounts and dependency links.
+Validate network isolation, boot, service enablement, model, offline sources,
+maps, GPS, scanner and approved APK on spare hardware. No boot image,
+production installation, APK installation or recovery is provided yet.
+
+4   Generate network files without needing the Master capture
+    python3 Ghost-Link.pyz network Ghost-WiFi
+    python3 Ghost-Link.pyz verify Ghost-WiFi
+Keep PAIRING-PRIVATE.html outside the web directory. The network action
+only writes a staging folder. The stage action already includes this step.
+For the future dedicated Pi image, provision NetworkManager, a configured
+Wi-Fi country, wlan0 with AP support, systemd and dnsmasq-base. Use only
+one DHCP service on wlan0. No gateway or DNS is advertised. Disable IP
+forwarding and restrict inbound services on the image before field use.
+Install configuration as root, network profile mode 0600, public UI 0644,
+and ensure web user can traverse its parent directories. Use normal
+systemctl enable links for the final image in place of staging hardlinks.
+Serve /opt/ghost-tablet/matrix.html at /matrix on 10.42.0.1 port 5000
+after merging live Pi customizations. Check GET /health (ghost-api),
+POST /chat with message and reply/response/answer, and GET /api/gps.
+These are proposed contracts. The local preview has no backend.
+Test on spare media. Confirm a lease in .20 to .180, no upstream routing,
+both QR codes, no-internet reconnect, service restart and cold boot.
+Do not apply this profile on Master Ghost. Switching wlan0 can drop SSH.
+
+5   Included user manual • Friends & Family 0.2
+Open Knowledge > Open manual, or choose Save PDF for the tablet.
+The 14-page edition includes the four-bolt cover and architecture diagram.
+The preview, network and stage commands include the verified PDF beside
+matrix.html. The staged path is /opt/ghost-tablet/Ghost_Interface_User_Manual.pdf.
+The generated dashboard also embeds the manual, so no additional server
+route or internet connection is required. Serve the generated matrix.html,
+not the internal template from the zipapp. For a separate copy, extract
+Ghost_Interface_User_Manual.pdf directly from the zipapp as a ZIP archive.

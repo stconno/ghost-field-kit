@@ -1,0 +1,99 @@
+<style>
+.status{font-size:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}
+.status i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+#thread{max-height:38vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#thread p{line-height:1.55;font-size:16px}
+#thread b,.fine{color:#5fffb0;font:13px monospace;letter-spacing:1px}
+#screen button{min-height:44px}
+#screen textarea{font-size:16px;min-width:0}
+#screen .quick{display:flex;gap:9px;flex-wrap:wrap}
+#screen .quick button{font-size:13px;padding:9px 13px}
+#screen .note{font-size:14px;color:#b9abc9;line-height:1.55}
+@media(max-width:650px){.status{font-size:10px;gap:5px}.workspace{overflow-wrap:anywhere}}
+</style>
+<script>
+(()=>{
+const bar=document.querySelector('.status'), old=show, local=location.protocol==='file:';
+const el=id=>document.getElementById(id);
+let page='',state='CHECKING LINK',info={},draft='',messages=[],busy=false,checking=false,last='—',navBusy=false;
+const url='http://10.42.0.1:5000/matrix';
+document.querySelector('footer').textContent='GHOST  /  FRIENDS & FAMILY    •    0.2    /    FIELD TEST';
+bar.tabIndex=0;bar.setAttribute('role','button');bar.onclick=()=>show('SYSTEM');bar.onkeydown=e=>{if(e.key==='Enter')bar.click()};
+async function api(path,body,ms=3200){
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),ms);
+ try{const r=await fetch(path,{cache:'no-store',redirect:'error',signal:ac.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+ if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}
+}
+function paint(){
+ bar.innerHTML='<i></i><span></span>';bar.lastChild.textContent=state+'   /   CONNECTION DETAILS';
+ bar.style.color=info.status==='ok'?'#65ffab':'#e7b5ff';
+ if(el('sendGhost'))el('sendGhost').disabled=busy||info.status!=='ok';
+ if(el('hint'))el('hint').textContent=busy?'Waiting for Ghost…':info.status==='ok'?'Connected to the Ghost API.':local?'Interface preview only. Open Ghost on the kit network to send.':'Join the kit Wi-Fi. Ghost will retry automatically. Your draft stays here.';
+ if(el('details'))el('details').textContent=[state,'Last response   '+last,'Memory   '+(info.memory||'—'),'Knowledge   '+(info.knowledge||'—'),'Mode   '+(info.mode||'—')].join('\n');
+}
+async function probe(){
+ if(checking)return;checking=true;
+ try{if(local){state='PREVIEW · NO PI';return}
+ const d=await api('/health');if(d.service!=='ghost-api')throw Error();
+ info=d;state=d.status==='ok'?'GHOST API CONNECTED':'GHOST SERVICE LIMITED';last=new Date().toLocaleTimeString()
+ }catch(e){info={};state='LINK LOST · RETRYING'}finally{checking=false;paint()}
+}
+function thread(){
+ const t=el('thread');if(!t)return;t.replaceChildren();
+ for(const [who,msg] of messages){let b=document.createElement('b'),p=document.createElement('p');b.textContent=who;p.textContent=msg;t.append(b,p)}
+ t.scrollTop=t.scrollHeight;
+}
+async function send(){
+ const q=draft.trim();if(!q||busy||info.status!=='ok')return;
+ busy=true;draft='';el('prompt').value='';messages.push(['YOU',q]);thread();paint();
+ try{const d=await api('/chat',{message:q},180000);const reply=d.reply||d.response||d.answer;
+ if(typeof reply!=='string')throw Error();messages.push(['GHOST',reply])}
+ catch(e){messages.push(['DELIVERY UNCONFIRMED','No automatic resend. Check the connection before trying again.']);if(!draft){draft=q;if(el('prompt'))el('prompt').value=q}}
+ finally{busy=false;thread();paint()}
+}
+async function gps(){
+ if(page!=='NAV'||navBusy||local)return;navBusy=true;
+ try{const d=await api('/api/gps'),a=d.lat??d.latitude,b=d.lon??d.longitude;
+ if(!Number.isFinite(a)||!Number.isFinite(b)||d.fix===false||Number(d.mode)<2)throw Error();
+ if(el('fix'))el('fix').textContent='Reported coordinates   '+a.toFixed(6)+', '+b.toFixed(6)+'\nFix age (s)   '+(d.age_s??d.fix_age??'unknown')+'\nSpeed (mph)   '+(d.speed_mph??'—')+'\nAltitude (ft)   '+(d.alt_ft??d.altitude_ft??'—')
+ }catch(e){if(el('fix'))el('fix').textContent='No confirmed GPS fix'}finally{navBusy=false}
+}
+show=function(s){
+ page=s==='HOME'?'AI CHAT':s;old(page);
+ if(page==='AI CHAT'){
+ screen.innerHTML='<h2>GHOST AI</h2><div class="panel"><div class="fine">FIELD KIT &nbsp; / &nbsp; LOCAL LINK</div><div id="thread"></div><div class="composer"><textarea id="prompt" rows="2" aria-label="Message" placeholder="Ask Ghost…"></textarea><button id="sendGhost" aria-label="Send">➤</button></div><p class="note" id="hint"></p></div><div class="quick"><button id="link">Connection</button><button id="area">Open AO</button><button id="nav">GPS status</button></div>';
+ el('prompt').value=draft;el('prompt').oninput=e=>draft=e.target.value;el('sendGhost').onclick=send;el('link').onclick=()=>show('SYSTEM');el('area').onclick=()=>show('AO');el('nav').onclick=()=>show('NAV');thread()
+ }else if(page==='SYSTEM'){
+ screen.innerHTML='<h2>LOCAL WI-FI</h2><div class="panel"><div class="fine" id="details" style="white-space:pre-line;line-height:2"></div><div class="quick"><button id="retry">Check now</button><button id="back">Return to chat</button></div></div><h3>PAIR YOUR TABLET</h3><p class="note">1. Scan the Wi-Fi code on your private pairing card.<br>2. Stay connected if Android reports no internet. Enable auto-connect for this network.<br>3. Scan the dashboard code and bookmark the page.</p><p class="fine">'+url+'</p>';
+ el('retry').onclick=probe;el('back').onclick=()=>show('AI CHAT')
+ }else if(page==='NAV'){screen.innerHTML='<h2>NAVIGATION</h2><div class="panel"><h3>GNSS / M9N</h3><div id="fix" class="fine" style="white-space:pre-line;line-height:2">Waiting for GPS data</div><p class="note">Test display only. Position may be stale. Live map follow requires the Pi runtime.</p></div>';gps()}
+ else if(page==='REFERENCE'||page==='COMMS'||page==='AO')screen.insertAdjacentHTML('afterbegin','<div class="fine">PREVIEW / HARDWARE AND DATABASES NOT LINKED</div>');
+ paint()
+}
+show('AI CHAT');probe();setInterval(probe,5000);setInterval(gps,3000);window.addEventListener('online',probe);window.addEventListener('pageshow',probe);
+})();
+</script>
+<script>
+(()=>{
+ let pdfUrl;
+ const render=show;
+ show=function(section){
+   render(section);
+   if(section!=='REFERENCE')return;
+   if(!pdfUrl){
+     const raw=atob('GHOST_MANUAL_DATA');
+     const bytes=new Uint8Array(raw.length);
+     for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+     pdfUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+   }
+   const card=document.createElement('section');
+   card.className='panel';
+   card.innerHTML='<div class="fine">ON THIS KIT · OFFLINE PDF · 14 PAGES</div><h3>Ghost Interface User Manual</h3><p>Tablet setup, controls, troubleshooting and the field kit architecture.</p><div class="quick"><a target="_blank" rel="noopener">Open manual</a><a download="Ghost_Interface_User_Manual.pdf">Save PDF</a></div>';
+   for(const link of card.querySelectorAll('a')){
+     link.href=pdfUrl;
+     link.style.cssText='background:#201130;border:1px solid #bb73ff;color:#adff92;padding:14px;border-radius:6px;text-decoration:none;font-weight:bold';
+   }
+   screen.querySelector('h2').after(card);
+ };
+})();
+</script>
